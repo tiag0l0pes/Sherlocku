@@ -7,7 +7,7 @@ import { templates } from './templates'
 
 const seriesSeed = 0x53484c4b
 const budget = 18_000
-export const candidateSample = 10
+const candidateSample = 10
 export const minimumContext = [1, 1, 1, 2, 2] as const
 
 function render(level: Level, evidence: Evidence[], text: boolean): Level {
@@ -75,7 +75,7 @@ function certify(level: Level, maxNodes = budget) {
   return solve(level, { limit: 2, maxNodes })
 }
 
-const isContext = (clue: Evidence) => !('domain' in clue)
+const isContext = (clue: Evidence) => !clue.domain
 const style = (clue: Evidence) => clue.person === undefined ? clue.global.kind : clue.test.kind
 
 function compose(level: Level, positions: ActiveCell[], band: number, rng: Random): Level | undefined {
@@ -87,7 +87,7 @@ function compose(level: Level, positions: ActiveCell[], band: number, rng: Rando
     const target = Math.min(12, Math.ceil(map.cells.length * (band < 2 ? 0.30 : 0.20)))
     const scored = pool.map((clue) => ({
       clue,
-      score: Math.abs(clue.domain!.length - target) * 0.8
+      score: Math.abs(clue.domain.length - target) * 0.8
         + chosen.filter((other) => style(other) === style(clue)).length * 1.65
         + (['room', 'axis'].includes(style(clue)) ? 0.65 : 0)
         + clue.tie * 2.8,
@@ -112,8 +112,16 @@ function compose(level: Level, positions: ActiveCell[], band: number, rng: Rando
 
       const contextual = chosen.filter(isContext)
       if (contextual.length < minimumContext[band]) return undefined
-      const backdrop = certify(render(level, chosen.filter((clue) => !isContext(clue)), false))
-      if (!backdrop.exhausted || backdrop.solutions.length < 2) return undefined
+      const localOnly = render(level, chosen.filter((clue) => !isContext(clue)), false)
+      const culprit = localOnly.people.find(({ id }) => id === probe.solutions[0].killer)!
+      const otherKiller = solve(localOnly, {
+        limit: 1, maxNodes: budget, constraints: {
+          [culprit.id]: [...culprit.constraints, {
+            kind: 'relative', target: { person: localOnly.people.at(-1)!.id }, room: 'different',
+          }],
+        },
+      })
+      if (!otherKiller.solutions.length) return undefined
       // A context clue must eliminate a real alternative, not merely decorate a unique grid.
       let meaningful = 0
       for (const clue of contextual) {
@@ -136,8 +144,9 @@ function compose(level: Level, positions: ActiveCell[], band: number, rng: Rando
       } else {
         const personal = chosen.filter((other) => other.person === clue.person)
         if (personal.length >= 2) continue
-        if (clue.domain && personal.some((other) =>
-          other.domain && other.domain.filter((cell) => clue.domain!.includes(cell)).length < 2,
+        const domain = clue.domain
+        if (domain && personal.some((other) =>
+          other.domain && other.domain.filter((cell) => domain.includes(cell)).length < 2,
         )) continue
       }
       const excluded = witnesses.filter((positions) => !clue.matches(positions)).length

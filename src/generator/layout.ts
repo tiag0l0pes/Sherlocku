@@ -39,7 +39,8 @@ function chooseRooms(tiles: Tile[], count: number, rng: Random) {
   ))
   while (seeds.length < count) {
     const ranked = tiles.map((tile) => ({ tile, distance: distanceToSeeds(tile) })).sort((a, b) => b.distance - a.distance)
-    seeds.push(rng.pick(ranked.slice(0, Math.min(4, ranked.filter((entry) => entry.distance >= ranked[0].distance - 1 && entry.distance > 0).length))).tile)
+    const farthest = ranked.filter(({ distance }) => distance > 0 && distance >= ranked[0].distance - 1).slice(0, 4)
+    seeds.push(rng.pick(farthest).tile)
   }
 
   const assigned = new Map(seeds.map((tile, index) => [tile.id, index]))
@@ -125,7 +126,8 @@ export function makeLayout(id: number, rng: Random) {
     if (shape === 2) return x >= Math.floor((rows - row + phase) / 2) - 1
     if (shape === 3) {
       const climb = Math.max(0, Math.floor((rows - row - 1) / 2))
-      return x >= climb && x < columns - Math.max(0, climb - phase)
+      const descent = Math.max(Number(climb > 0), climb - phase)
+      return x >= climb && x < columns - descent
     }
     return true
   })

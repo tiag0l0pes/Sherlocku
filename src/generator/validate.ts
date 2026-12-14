@@ -17,7 +17,7 @@ const contextual = (test: Test): boolean => {
 
 export function validateLevels(levels: Level[]) {
   if (!Array.isArray(levels) || levels.length !== caseCount) throw new Error(`Esperavam-se ${caseCount} casos.`)
-  const metrics = { clauses: 0, context: 0, globals: 0, rectangular: 0, cutout: 0, nodes: 0 }
+  const metrics = { clauses: 0, context: 0, globals: 0, rectangular: 0, square: 0, staircase: 0, mountain: 0, nodes: 0 }
   const layouts = new Set<string>()
   const assignments = new Set<string>()
   const titles = new Set<string>()
@@ -80,8 +80,22 @@ export function validateLevels(levels: Level[]) {
     for (const [room, cells] of map.rooms) {
       check(cells.filter(occupiable).length >= 2 && connected(cells.map(({ id }) => id)), `divisão exígua ou descontínua: ${room}`)
     }
-    if (map.cells.length < level.cells.length) metrics.cutout++
-    else if (level.rows !== level.columns) metrics.rectangular++
+    if (map.cells.length < level.cells.length) {
+      const bounds = Array.from({ length: level.rows }, (_, row) => {
+        const columns = map.cells.filter((cell) => cell.row === row).map((cell) => cell.column)
+        const left = Math.min(...columns)
+        const right = Math.max(...columns)
+        check(columns.length > 0 && right - left + 1 === columns.length, 'linha interrompida numa planta recortada')
+        return { left, right }
+      })
+      check(bounds.every(({ left, right }, row) => row === 0 || (left <= bounds[row - 1].left && right >= bounds[row - 1].right)),
+        'as plataformas recortadas devem alargar para a base')
+      const trimsLeft = bounds.some(({ left }) => left > 0)
+      const trimsRight = bounds.some(({ right }) => right < level.columns - 1)
+      if (trimsLeft && trimsRight) metrics.mountain++
+      else metrics.staircase++
+    } else if (level.rows !== level.columns) metrics.rectangular++
+    else metrics.square++
 
     check(Array.isArray(level.windows) && level.windows.length >= 2, 'faltam janelas')
     const windowIds = new Set<string>()
@@ -97,8 +111,8 @@ export function validateLevels(levels: Level[]) {
     const layout = `${level.rows}×${level.columns}|${level.cells.map((cell) => {
       if (!cell.active) return '-'
       if (!labels.has(cell.roomId)) labels.set(cell.roomId, labels.size)
-      return `${labels.get(cell.roomId)}:${cell.object ?? ''}`
-    }).join(';')}|${[...windowIds].sort().join(';')}`
+      return labels.get(cell.roomId)
+    }).join(';')}`
     check(!layouts.has(layout), 'planta repetida')
     layouts.add(layout)
 
@@ -181,7 +195,14 @@ export function validateLevels(levels: Level[]) {
     check(solve(level, { ignoreClues: true, limit: 2 }).solutions.length === 2, 'a planta resolve-se sem pistas')
     if (id > 1) {
       const personal = Object.fromEntries(level.people.map(({ id, constraints }) => [id, constraints.filter((test) => !contextual(test))]))
-      check(solve(level, { limit: 2, constraints: personal, global: [] }).solutions.length === 2, 'as pistas espaciais resolvem o caso sem contexto')
+      const alternative = solve(level, {
+        limit: 1, global: [], constraints: {
+          ...personal,
+          [killer]: [...personal[killer], { kind: 'relative', target: { person: victim.id }, room: 'different' }],
+        },
+      })
+      check(alternative.solutions.length === 1 && alternative.solutions[0].killer !== killer,
+        'as pistas espaciais permitem identificar o culpado sem contexto')
       let meaningful = 0
       for (const person of level.people) {
         person.constraints.forEach((test, index) => {
@@ -201,7 +222,7 @@ export function validateLevels(levels: Level[]) {
     }
   }
   if (sceneCounts.size !== templates.length || [...sceneCounts.values()].some((count) => count !== 5)
-    || metrics.cutout < 15 || metrics.rectangular < 15 || objects.size < 8 || kinds.size < 8) {
+    || metrics.mountain < 8 || metrics.staircase < 8 || metrics.rectangular < 15 || objects.size < 8 || kinds.size < 8) {
     throw new Error('A série perdeu variedade de cenários, plantas, objetos ou pistas.')
   }
   return metrics

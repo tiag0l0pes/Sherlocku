@@ -123,7 +123,7 @@ export const templates: readonly MapTemplate[] = [
     cases: [
       ['A Caixa sem Número', 'Arquivo · Beja', 'Na conferência do inventário, sobrou uma caixa sem número. A vítima pediu que ninguém a abrisse antes do fim do turno.'],
       ['A Segunda Via', 'Arquivo Distrital · Guarda', 'A fotocópia e o original não batiam certo. A reunião para esclarecer a diferença acabou sem ata.'],
-      ['O Selo Tropeçado', 'Arquivo Histórico · Alcobaça', 'Um selo de lacre apareceu no chão da sala de consulta. O envelope a que pertencia não constava da requisição.'],
+      ['O Selo no Chão', 'Arquivo Histórico · Alcobaça', 'Um selo de lacre apareceu no chão da sala de consulta. O envelope a que pertencia não constava da requisição.'],
       ['O Dia que Falta', 'Arquivo Municipal · Chaves', 'Um livro inteiro fora catalogado sem o registo de um feriado. A vítima descobriu que nesse dia o edifício abrira.'],
       ['O Arquivo Submerso', 'Arquivo · Vila do Conde', 'As caixas danificadas pela cheia estavam a ser recuperadas. De uma delas caíram dois registos com o mesmo selo.'],
     ],

@@ -3,10 +3,13 @@ import { occupiable, type ActiveCell, type Axis, type Delta, type Filter, type G
 import type { Random } from './layout'
 
 type Positions = ActiveCell[]
-export type Evidence = (
-  | { person: number; test: Test; domain?: ActiveCell[] }
-  | { person?: undefined; global: GlobalRule }
-) & { matches: (positions: Positions) => boolean; tie: number }
+type Match = { matches: (positions: Positions) => boolean; tie: number }
+type LocalEvidence = Match & { person: number; test: Test; domain: ActiveCell[] }
+type ContextEvidence = Match & (
+  | { person: number; test: Test; domain?: undefined }
+  | { person?: undefined; global: GlobalRule; domain?: undefined }
+)
+export type Evidence = LocalEvidence | ContextEvidence
 
 const isObject = (cell: ActiveCell, objects: ObjectKind[]) => !!cell.object && objects.includes(cell.object)
 const axes: Axis[] = ['row', 'column']
@@ -19,8 +22,8 @@ export function cluePool(level: Level, answer: Positions, band: number, rng: Ran
   const adjacent = (cell: ActiveCell, kinds: ObjectKind[], across = false) => map.neighbours.get(cell.id)!.some(
     (other) => (across || cell.roomId === other.roomId) && isObject(other, kinds),
   )
-  const local: Evidence[][] = answer.map(() => [])
-  const context: Evidence[] = []
+  const local: LocalEvidence[][] = answer.map(() => [])
+  const context: ContextEvidence[] = []
 
   const filterMatches = (filter: Filter, tile: ActiveCell, index: number) =>
     (!filter.gender || filter.gender === level.people[index].gender)

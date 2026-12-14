@@ -11,4 +11,5 @@ if (!process.argv.includes('--no-regenerate')) {
   if (saved !== expected) throw new Error('Dados desatualizados ou não determinísticos. Executa npm run generate.')
 }
 console.log(`Verificados ${levels.length} casos: ${metrics.clauses} pistas, ${metrics.context} contextuais, ${metrics.globals} gerais.`)
-console.log(`Plantas: ${metrics.rectangular} retangulares, ${metrics.cutout} recortadas. Pesquisa: ${metrics.nodes} nós ao todo.`)
+console.log(`Plantas: ${metrics.square} quadradas, ${metrics.rectangular} retangulares, ${metrics.staircase} em escada e ${metrics.mountain} em montanha.`)
+console.log(`Pesquisa: ${metrics.nodes} nós ao todo.`)
