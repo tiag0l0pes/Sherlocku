@@ -8,7 +8,7 @@ import { templates } from './templates'
 
 const contextual = (test: Test): boolean => {
   switch (test.kind) {
-    case 'relative': case 'company': case 'highest': case 'emptyBelow': case 'total': return true
+    case 'relative': case 'company': case 'highest': case 'emptyBelow': case 'remainingCell': case 'total': return true
     case 'not': return contextual(test.test)
     case 'or': return test.tests.some(contextual)
     default: return false
@@ -146,6 +146,8 @@ export function validateLevels(levels: Level[]) {
       && (!filter.notBeside || objectList(filter.notBeside))
       && (filter.window === undefined || filter.window === true)
     const validCount = (value: number) => Number.isInteger(value) && value >= 0 && value <= level.people.length
+    const validComparison = (value: unknown) =>
+      value === undefined || value === 'exactly' || value === 'atLeast' || value === 'atMost'
     const validTest = (test: Test, personId: string): boolean => {
       if (!test || typeof test !== 'object') return false
       kinds.add(test.kind)
@@ -162,13 +164,13 @@ export function validateLevels(levels: Level[]) {
           && (test.diagonal || test.room !== undefined || test.row !== undefined || test.column !== undefined)
           && [test.row, test.column].every((delta) => delta === undefined || delta === 'more' || delta === 'less' || Number.isInteger(delta))
         case 'highest': return genderValue(test.gender)
-        case 'company': return validCount(test.count) && test.count < level.people.length
+        case 'company': return validCount(test.count) && test.count < level.people.length && validComparison(test.comparison)
           && ['room', 'row', 'column'].includes(test.scope) && (!test.filter || validFilter(test.filter))
           && (!test.include || test.include.every((id) => id !== personId && peopleIds.has(id)))
-        case 'total': return validCount(test.count) && validFilter(test.filter)
+        case 'total': return validCount(test.count) && validComparison(test.comparison) && validFilter(test.filter)
         case 'not': return validTest(test.test, personId)
         case 'or': return Array.isArray(test.tests) && test.tests.length >= 2 && test.tests.every((rule) => validTest(rule, personId))
-        case 'roomBottom': case 'emptyBelow': return true
+        case 'roomBottom': case 'emptyBelow': case 'remainingCell': return true
         default: return false
       }
     }
@@ -184,7 +186,7 @@ export function validateLevels(levels: Level[]) {
     }
     check(Array.isArray(level.global) && level.global.every(({ rule, text }) =>
       (rule.kind === 'emptyRooms' ? Number.isInteger(rule.count) && rule.count >= 0 && rule.count < level.rooms.length
-        : rule.kind === 'count' && validCount(rule.count) && validFilter(rule.filter))
+        : rule.kind === 'count' && validCount(rule.count) && validComparison(rule.comparison) && validFilter(rule.filter))
       && text === formatGlobal(level, rule)), 'pista geral inválida')
     metrics.globals += level.global.length
     metrics.context += level.global.length
