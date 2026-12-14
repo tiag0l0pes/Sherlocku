@@ -1,5 +1,5 @@
 import { neighbourId, sides } from '../engine/geometry'
-import { cellId, type ActiveCell, type Cell, type Gender, type Level, type Person, type Window } from '../engine/model'
+import { cellId, occupiable, type ActiveCell, type Cell, type Gender, type Level, type Person, type Window } from '../engine/model'
 import { names, templates } from './templates'
 
 export function random(seed: number) {
@@ -159,7 +159,7 @@ export function makeLayout(id: number, rng: Random) {
     tile.object = rng.pick(template.furniture)
   }
 
-  const perimeter = rng.shuffle(floor.flatMap((tile): Window[] => tile.object && !template.furniture.includes(tile.object)
+  const perimeter = rng.shuffle(floor.flatMap((tile): Window[] => !occupiable(tile)
     ? []
     : sides.filter((side) => !assigned.has(neighbourId(tile, side))).map((side) => ({ cell: tile.id, side }))))
   const windows: Window[] = []
@@ -167,6 +167,15 @@ export function makeLayout(id: number, rng: Random) {
     if (windows.some(({ cell }) => cell === window.cell)) continue
     windows.push(window)
     if (windows.length >= Math.max(3, Math.floor((rows + columns) / 2))) break
+  }
+  if ((index + band) % 3 !== 0) {
+    const open = new Map(floor.filter(occupiable).map((tile) => [tile.id, tile]))
+    const interior = floor.filter(occupiable).flatMap((tile): Window[] => sides.flatMap((side) => {
+      const neighbour = open.get(neighbourId(tile, side))
+      return neighbour && tile.id < neighbour.id && tile.roomId !== neighbour.roomId
+        ? [{ cell: tile.id, side }] : []
+    }))
+    windows.push(...rng.shuffle(interior).slice(0, band >= 2 ? 2 : 1))
   }
 
   const level: Level = {

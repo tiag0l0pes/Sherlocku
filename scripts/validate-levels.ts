@@ -12,4 +12,5 @@ if (!process.argv.includes('--no-regenerate')) {
 }
 console.log(`Verificados ${levels.length} casos: ${metrics.clauses} pistas, ${metrics.context} contextuais, ${metrics.globals} gerais.`)
 console.log(`Plantas: ${metrics.square} quadradas, ${metrics.rectangular} retangulares, ${metrics.staircase} em escada e ${metrics.mountain} em montanha.`)
+console.log(`Janelas interiores: ${metrics.interiorWindows} em ${metrics.levelsWithInterior} casos.`)
 console.log(`Pesquisa: ${metrics.nodes} nós ao todo.`)

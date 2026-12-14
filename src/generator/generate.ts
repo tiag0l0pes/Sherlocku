@@ -63,6 +63,8 @@ export function tutorial(): Level {
     ],
     people, global: [], rules: { uniqueRows: true, uniqueColumns: true },
   }
+  const rule = { kind: 'emptyRooms', count: 1 } as const
+  level.global.push({ rule, text: formatGlobal(level, rule) })
   for (const person of people) person.clueText = person.constraints.map((test) => formatTest(level, test, person)).join(' ')
   return level
 }

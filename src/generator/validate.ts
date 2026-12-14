@@ -17,7 +17,10 @@ const contextual = (test: Test): boolean => {
 
 export function validateLevels(levels: Level[]) {
   if (!Array.isArray(levels) || levels.length !== caseCount) throw new Error(`Esperavam-se ${caseCount} casos.`)
-  const metrics = { clauses: 0, context: 0, globals: 0, rectangular: 0, square: 0, staircase: 0, mountain: 0, nodes: 0 }
+  const metrics = {
+    clauses: 0, context: 0, globals: 0, rectangular: 0, square: 0, staircase: 0, mountain: 0,
+    interiorWindows: 0, levelsWithInterior: 0, nodes: 0,
+  }
   const layouts = new Set<string>()
   const assignments = new Set<string>()
   const titles = new Set<string>()
@@ -99,13 +102,22 @@ export function validateLevels(levels: Level[]) {
 
     check(Array.isArray(level.windows) && level.windows.length >= 2, 'faltam janelas')
     const windowIds = new Set<string>()
+    let indoors = 0
+    let outdoors = 0
     for (const window of level.windows) {
       const cell = map.byId.get(window.cell)
-      check(cell && sides.includes(window.side) && !map.byId.has(neighbourId(cell, window.side)), 'janela sem fachada')
-      const key = `${window.cell}/${window.side}`
+      check(cell && sides.includes(window.side), 'janela sem parede válida')
+      const neighbour = map.byId.get(neighbourId(cell!, window.side))
+      check(!neighbour || neighbour.roomId !== cell!.roomId, 'janela interior na mesma divisão')
+      const key = neighbour ? [window.cell, neighbour.id].sort().join('/') : `${window.cell}/${window.side}`
       check(!windowIds.has(key), 'janela repetida')
       windowIds.add(key)
+      if (neighbour) indoors++
+      else outdoors++
     }
+    check(outdoors > 0, 'faltam janelas na fachada')
+    metrics.interiorWindows += indoors
+    metrics.levelsWithInterior += Number(indoors > 0)
     // Canonicalise equivalent room labels before comparing the actual playing geometry.
     const labels = new Map<string, number>()
     const layout = `${level.rows}×${level.columns}|${level.cells.map((cell) => {
@@ -219,10 +231,17 @@ export function validateLevels(levels: Level[]) {
       check(level.title === 'O Silêncio da Casa' && level.location === 'Moradia · Lisboa'
         && level.rows === 4 && level.columns === 4 && level.people.length === 4 && level.rooms.length === 4
         && level.people.at(-1)?.role === 'victim', 'tutorial incompatível')
+      const personalOnly = solve(level, { limit: 2, global: [] })
+      check(level.global.length > 0 && personalOnly.exhausted && personalOnly.solutions.length === 1
+        && personalOnly.solutions[0].killer === killer
+        && level.people.every(({ id }) => personalOnly.solutions[0].positions[id] === positions[id]),
+      'a pista geral do tutorial tem de confirmar a dedução sem alterar a solução')
     }
   }
   if (sceneCounts.size !== templates.length || [...sceneCounts.values()].some((count) => count !== 5)
-    || metrics.mountain < 8 || metrics.staircase < 8 || metrics.rectangular < 15 || objects.size < 8 || kinds.size < 8) {
+    || metrics.mountain < 8 || metrics.staircase < 8 || metrics.rectangular < 15
+    || metrics.levelsWithInterior < 20 || metrics.levelsWithInterior >= caseCount
+    || objects.size < 8 || kinds.size < 8) {
     throw new Error('A série perdeu variedade de cenários, plantas, objetos ou pistas.')
   }
   return metrics
