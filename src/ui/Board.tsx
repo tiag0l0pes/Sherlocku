@@ -7,6 +7,7 @@ import {
   address, cellId, objectLabels, occupiable, type ActiveCell, type Assignment,
   type Cell, type Level, type ObjectKind, type Side,
 } from '../engine/model'
+import { neighbourId, opposite } from '../engine/geometry'
 import { Avatar } from './Avatar'
 import './board.css'
 
@@ -193,10 +194,14 @@ export function Board({ level, positions, crossed, notes, blocked, selected, onC
               const candidate = people.get(id)
               return candidate ? [candidate] : []
             })
-            const windows = level.windows.filter(window => window.cell === cell.id)
+            const windows = level.windows.flatMap(window => {
+              if (window.cell === cell.id) return [window.side]
+              const origin = cells.get(window.cell)
+              return origin?.active && neighbourId(origin, window.side) === cell.id ? [opposite[window.side]] : []
+            })
             const accessibleLabel = [
               address(cell), room?.name, cell.object && objectLabels[cell.object],
-              ...windows.map(({ side }) => `janela a ${edges[side].label}`),
+              ...windows.map((side) => `janela a ${edges[side].label}`),
               person?.name, manual ? 'excluída' : auto && 'bloqueada por outra posição',
               notePeople.length > 0 && `notas: ${notePeople.map(candidate => candidate.name).join(', ')}`,
             ].filter(Boolean).join(', ')

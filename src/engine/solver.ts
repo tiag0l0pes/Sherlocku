@@ -1,5 +1,5 @@
 import { geometry } from './geometry'
-import { occupiable, type ActiveCell, type Assignment, type Delta, type Filter, type GlobalClue, type Level, type ObjectKind, type Person, type Test } from './model'
+import { occupiable, type ActiveCell, type Assignment, type Comparison, type Delta, type Filter, type GlobalClue, type Level, type ObjectKind, type Person, type Test } from './model'
 
 type Truth = boolean | undefined
 type Placed = Map<string, ActiveCell>
@@ -18,8 +18,14 @@ type Options = {
 const deltaMatches = (difference: number, expected?: Delta) =>
   expected === undefined || (expected === 'less' ? difference < 0 : expected === 'more' ? difference > 0 : difference === expected)
 const hasObject = (cell: ActiveCell, objects: ObjectKind[]) => !!cell.object && objects.includes(cell.object)
-const exactCount = (n: number, remaining: number, expected: number): Truth =>
-  n > expected || n + remaining < expected ? false : remaining === 0 ? true : undefined
+function compareCount(n: number, remaining: number, expected: number, comparison: Comparison = 'exactly'): Truth {
+  if (comparison === 'atLeast') return n >= expected ? true : n + remaining < expected ? false : undefined
+  if (comparison === 'atMost') return n + remaining <= expected ? true : n > expected ? false : undefined
+  return n > expected || n + remaining < expected ? false : remaining === 0 ? true : undefined
+}
+const clashes = (a: ActiveCell, b: ActiveCell, level: Level) =>
+  a.id === b.id || (level.rules?.uniqueRows !== false && a.row === b.row)
+  || (level.rules?.uniqueColumns !== false && a.column === b.column)
 
 function evaluator(level: Level, map: Geometry, placed: Placed) {
   const beside = (cell: ActiveCell, objects: ObjectKind[], acrossRooms = false) => map.neighbours.get(cell.id)!.some(
@@ -87,12 +93,18 @@ function evaluator(level: Level, map: Geometry, placed: Placed) {
       }
       case 'highest': {
         const { found, remaining } = count({ gender: rule.gender }, (other) => other.row <= cell.row, person.id)
-        return exactCount(found.length, remaining, 0)
+        return compareCount(found.length, remaining, 0)
       }
       case 'emptyBelow': {
         if (cell.row + 1 >= level.rows) return false
         const { found, remaining } = count({}, (other) => other.row === cell.row + 1, person.id)
-        return exactCount(found.length, remaining, 0)
+        return compareCount(found.length, remaining, 0)
+      }
+      case 'remainingCell': {
+        if (placed.size !== level.people.length) return undefined
+        const others = [...placed].filter(([id]) => id !== person.id).map(([, other]) => other)
+        const available = map.cells.filter((candidate) => occupiable(candidate) && !others.some((other) => clashes(candidate, other, level)))
+        return available.length === 1 && available[0].id === cell.id
       }
       case 'company': {
         const together = (other: ActiveCell) => rule.scope === 'room' ? cell.roomId === other.roomId : cell[rule.scope] === other[rule.scope]
@@ -103,13 +115,13 @@ function evaluator(level: Level, map: Geometry, placed: Placed) {
             || (other && (!together(other) || !matches(other, rule.filter ?? {})))) return false
         }
         const { found, remaining } = count(rule.filter ?? {}, together, person.id)
-        return exactCount(found.length, remaining, rule.count)
+        return compareCount(found.length, remaining, rule.count, rule.comparison)
       }
       case 'objectLine': return map.cells.some((other) => other[rule.axis] === cell[rule.axis]
         && (!rule.room || (other.roomId === cell.roomId) === (rule.room === 'same')) && hasObject(other, rule.objects))
       case 'total': {
         const { found, remaining } = count(rule.filter, () => true)
-        return exactCount(found.length, remaining, rule.count)
+        return compareCount(found.length, remaining, rule.count, rule.comparison)
       }
     }
   }
@@ -122,9 +134,29 @@ function evaluator(level: Level, map: Geometry, placed: Placed) {
         ? false : placed.size === level.people.length ? true : undefined
     }
     const { found, remaining } = count(rule.filter, () => true)
-    return exactCount(found.length, remaining, rule.count)
+    return compareCount(found.length, remaining, rule.count, rule.comparison)
   }
   return { test, global }
+}
+
+// A necessary-condition filter for hints: only this person's clues and current
+// placements are used. A surviving cell is not necessarily a full solution.
+export function clueCandidates(level: Level, person: Person, fixed: Assignment, excluded: string[]) {
+  const map = geometry(level)
+  const placed: Placed = new Map()
+  for (const [id, position] of Object.entries(fixed)) {
+    const cell = map.byId.get(position)
+    if (id !== person.id && cell) placed.set(id, cell)
+  }
+  const evaluation = evaluator(level, map, placed)
+  const candidates = map.cells.filter((cell) => {
+    if (!occupiable(cell) || excluded.includes(cell.id) || [...placed.values()].some((other) => clashes(cell, other, level))) return false
+    placed.set(person.id, cell)
+    const possible = person.constraints.every((rule) => evaluation.test(person, cell, rule) !== false)
+    placed.delete(person.id)
+    return possible
+  })
+  return candidates
 }
 
 export function solve(level: Level, options: Options = {}) {
@@ -150,11 +182,7 @@ export function solve(level: Level, options: Options = {}) {
     })
   }
   function fits(cell: ActiveCell) {
-    for (const other of placed.values()) {
-      if (other.id === cell.id
-        || (level.rules?.uniqueRows !== false && other.row === cell.row)
-        || (level.rules?.uniqueColumns !== false && other.column === cell.column)) return false
-    }
+    for (const other of placed.values()) if (clashes(cell, other, level)) return false
     return true
   }
   const domains = new Map(level.people.map((person) => [person.id, map.cells.filter((cell) => {
@@ -203,5 +231,7 @@ export function solve(level: Level, options: Options = {}) {
   }
 
   if (limit > 0 && victim && Object.keys(fixed).every((id) => domains.has(id))) search(level.people)
+  // `exhausted` is false only when the node budget interrupted the search.
+  // With a limit of 2, one result plus `exhausted` certifies uniqueness.
   return { solutions, nodes, exhausted }
 }

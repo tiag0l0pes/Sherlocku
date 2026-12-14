@@ -1,4 +1,4 @@
-import { objectLabels, type Delta, type Filter, type GlobalRule, type Level, type ObjectKind, type Person, type Test } from './model'
+import { objectLabels, type Comparison, type Delta, type Filter, type GlobalRule, type Level, type ObjectKind, type Person, type Test } from './model'
 
 const list = (items: string[], conjunction = 'ou') => items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ${conjunction} ${items.at(-1)}`
 const objects = (kinds: ObjectKind[]) => list(kinds.map((kind) => objectLabels[kind]))
@@ -17,6 +17,7 @@ const qualifiers = (level: Level, filter: Filter) => [
   filter.window ? 'em frente a uma janela' : '',
 ].filter(Boolean).join(' ')
 const people = (level: Level, filter: Filter, count: number) => [subject(filter, count), qualifiers(level, filter)].filter(Boolean).join(' ')
+const amountLabel = (comparison: Comparison = 'exactly') => ({ exactly: 'exatamente', atLeast: 'pelo menos', atMost: 'no máximo' })[comparison]
 
 function direction(value: Delta | undefined, axis: 'row' | 'column') {
   if (value === undefined) return ''
@@ -52,17 +53,20 @@ function sentence(level: Level, rule: Test, person: Person): string {
       const division = rule.room === 'same' ? ' na mesma divisão' : rule.room === 'different' ? ' numa divisão diferente' : ''
       return relation ? `Em relação a ${target}: estava ${relation}${division ? `,${division}` : ''}` : `Em relação a ${target}: estava${division || ' noutra célula'}`
     }
-    case 'highest': return `Estava mais acima do que ${rule.gender === 'male' ? 'qualquer outro homem' : 'qualquer outra mulher'}`
+    case 'highest': return `Estava mais acima do que ${rule.gender === 'male'
+      ? `qualquer ${person.gender === 'male' ? 'outro ' : ''}homem`
+      : `qualquer ${person.gender === 'female' ? 'outra ' : ''}mulher`}`
     case 'emptyBelow': return 'A linha imediatamente abaixo da sua estava vazia'
+    case 'remainingCell': return 'Ocupava a única célula livre que sobrava depois de colocar as restantes pessoas'
     case 'company': {
-      if (rule.count === 0 && !rule.filter && !rule.include?.length && rule.scope === 'room') return `Estava ${alone(person)} na sua divisão`
+      if (rule.count === 0 && rule.comparison !== 'atLeast' && !rule.filter && !rule.include?.length && rule.scope === 'room') return `Estava ${alone(person)} na sua divisão`
       const where = { room: 'na sua divisão', row: 'na sua linha', column: 'na sua coluna' }[rule.scope]
       const who = people(level, rule.filter ?? {}, rule.count)
       const other = rule.filter?.gender === 'male' ? plural(rule.count, 'outro') : plural(rule.count, 'outra')
-      return `Havia exatamente ${rule.count} ${other} ${who} ${where}${rule.include?.length ? `, incluindo ${list(rule.include.map((id) => name(level, id)), 'e')}` : ''}`
+      return `Havia ${amountLabel(rule.comparison)} ${rule.count} ${other} ${who} ${where}${rule.include?.length ? `, incluindo ${list(rule.include.map((id) => name(level, id)), 'e')}` : ''}`
     }
     case 'objectLine': return `Havia ${objects(rule.objects)} na sua ${rule.axis === 'row' ? 'linha' : 'coluna'}${rule.room === 'same' ? ', na mesma divisão' : rule.room === 'different' ? ', noutra divisão' : ''}`
-    case 'total': return `No total, havia exatamente ${rule.count} ${people(level, rule.filter, rule.count)}`
+    case 'total': return `No total, havia ${amountLabel(rule.comparison)} ${rule.count} ${people(level, rule.filter, rule.count)}`
   }
 }
 
@@ -71,9 +75,9 @@ export const formatTest = (level: Level, rule: Test, person: Person) => `${sente
 export function formatGlobal(level: Level, rule: GlobalRule) {
   if (rule.kind === 'emptyRooms') return rule.count === 0 ? 'Não havia nenhuma divisão vazia.'
     : `Havia exatamente ${rule.count === 1 ? 'uma' : rule.count} ${plural(rule.count, 'divisão vazia', 'divisões vazias')}.`
-  if (rule.count === 0) {
+  if (rule.count === 0 && rule.comparison !== 'atLeast') {
     return `Não havia ${rule.filter.gender === 'male' ? 'nenhum' : 'nenhuma'} ${people(level, rule.filter, 1)}.`
   }
   const amount = rule.count === 1 ? (rule.filter.gender === 'male' ? 'um' : 'uma') : rule.count
-  return `Havia exatamente ${amount} ${people(level, rule.filter, rule.count)}.`
+  return `Havia ${amountLabel(rule.comparison)} ${amount} ${people(level, rule.filter, rule.count)}.`
 }

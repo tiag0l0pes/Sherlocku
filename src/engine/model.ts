@@ -42,11 +42,13 @@ export type Test =
   | { kind: 'relative'; target: Target; row?: Delta; column?: Delta; diagonal?: boolean; room?: 'same' | 'different' }
   | { kind: 'highest'; gender: Gender }
   | { kind: 'emptyBelow' }
-  | { kind: 'company'; count: number; scope: 'room' | Axis; filter?: Filter; include?: string[] }
+  | { kind: 'remainingCell' }
+  | { kind: 'company'; count: number; comparison?: Comparison; scope: 'room' | Axis; filter?: Filter; include?: string[] }
   | { kind: 'objectLine'; objects: ObjectKind[]; axis: Axis; room?: 'same' | 'different' }
-  | { kind: 'total'; count: number; filter: Filter }
+  | { kind: 'total'; count: number; comparison?: Comparison; filter: Filter }
 
 export type Delta = number | 'less' | 'more'
+export type Comparison = 'exactly' | 'atLeast' | 'atMost'
 export type Filter = {
   gender?: Gender
   role?: Role
@@ -59,7 +61,7 @@ export type Filter = {
 export type Target = { person: string } | { unique: Filter }
 export type GlobalRule =
   | { kind: 'emptyRooms'; count: number }
-  | { kind: 'count'; count: number; filter: Filter }
+  | { kind: 'count'; count: number; comparison?: Comparison; filter: Filter }
 export type GlobalClue = { rule: GlobalRule; text: string }
 
 export const difficultyLabels: Record<Difficulty, string> = {
