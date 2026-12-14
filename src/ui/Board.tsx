@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import {
-  Armchair, BedDouble, LibraryBig, MountainSnow, Package, RectangleEllipsis,
+  Armchair, BedDouble, LibraryBig, MountainSnow, Package, ScrollText,
   Sprout, Stone, Table, Tv, X, type LucideIcon,
 } from 'lucide-react'
 import {
@@ -23,7 +23,7 @@ export type BoardProps = {
 }
 
 const objectIcons: Record<ObjectKind, LucideIcon> = {
-  chair: Armchair, rug: RectangleEllipsis, bed: BedDouble, table: Table, tv: Tv,
+  chair: Armchair, rug: ScrollText, bed: BedDouble, table: Table, tv: Tv,
   plant: Sprout, shelf: LibraryBig, box: Package, rock: Stone,
 }
 
@@ -46,7 +46,7 @@ const directions = new Map([
 
 export function ObjectIcon({ kind, className }: { kind: ObjectKind; className?: string }) {
   const Icon = objectIcons[kind]
-  return <Icon className={className} strokeWidth={1.6} aria-hidden="true" />
+  return <Icon className={className} data-object={kind} strokeWidth={1.6} aria-hidden="true" />
 }
 
 function roomRuns(rows: Cell[][]) {

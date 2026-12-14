@@ -71,7 +71,7 @@
 .sherlock-board__plan {
   --board-tile: calc(100cqi / var(--board-columns));
   --board-wall: clamp(2.5px, calc(var(--board-tile) * 0.041), 4px);
-  --board-band: clamp(21px, calc(var(--board-tile) * 0.27), 30px);
+  --board-band: clamp(24px, calc(var(--board-tile) * 0.28), 32px);
   position: relative;
   display: grid;
   grid-template-rows: repeat(var(--board-rows), minmax(0, 1fr));
@@ -231,6 +231,14 @@
   inline-size: min(clamp(11px, calc(var(--board-tile) * 0.29), 24px), calc(var(--play-space) * 0.77));
 }
 
+.sherlock-board__cell[data-notes='true'][data-person='false']:not([data-mark]) .sherlock-board__object {
+  inset-block: max(2px, 15%) auto;
+}
+
+.sherlock-board [data-object='rug'] {
+  transform: rotate(90deg);
+}
+
 .sherlock-board__cell:is([data-person='true'], [data-mark]) .sherlock-board__object {
   border-radius: 22%;
   background: color-mix(in srgb, var(--board-tint, #e1e8cd) 55%, var(--board-paper));
@@ -293,7 +301,7 @@
   padding: clamp(3px, calc(var(--board-tile) * 0.086), 8px)
     clamp(4px, calc(var(--board-tile) * 0.12), 12px) 0;
   color: var(--board-ink);
-  font: 700 clamp(9px, calc(var(--board-tile) * 0.177), 13px) / 1.05 var(--board-mono);
+  font: 700 clamp(9px, calc(var(--board-tile) * 0.177), 13px) / 1.25 var(--board-mono);
   letter-spacing: 0.065em;
   text-transform: uppercase;
 }
@@ -308,6 +316,7 @@
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: anywhere;
+  padding-block: 0.06em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
