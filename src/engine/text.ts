@@ -1,7 +1,9 @@
 import { objectLabels, type Comparison, type Delta, type Filter, type GlobalRule, type Level, type ObjectKind, type Person, type Test } from './model'
 
 const list = (items: string[], conjunction = 'ou') => items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ${conjunction} ${items.at(-1)}`
-const objects = (kinds: ObjectKind[]) => list(kinds.map((kind) => objectLabels[kind]))
+const feminineObjects = new Set<ObjectKind>(['chair', 'bed', 'table', 'tv', 'plant', 'shelf', 'box', 'rock'])
+const objects = (kinds: ObjectKind[], prefix = '') => list(kinds.map((kind) =>
+  `${prefix}${feminineObjects.has(kind) ? 'uma' : 'um'} ${objectLabels[kind]}`))
 const room = (level: Level, id: string) => `«${level.rooms.find((entry) => entry.id === id)?.name ?? id}»`
 const name = (level: Level, id: string) => level.people.find((person) => person.id === id)?.name ?? id
 const plural = (count: number, singular: string, multiple = `${singular}s`) => count === 1 ? singular : multiple
@@ -11,9 +13,9 @@ const subject = (filter: Filter, count: number) => filter.gender === 'female' ? 
 const qualifiers = (level: Level, filter: Filter) => [
   filter.role === 'victim' ? 'com o papel de vítima' : filter.role === 'suspect' ? 'com o papel de suspeito' : '',
   filter.room ? `na divisão ${room(level, filter.room)}` : '',
-  filter.on ? `em cima de ${objects(filter.on)}` : '',
-  filter.beside ? `ao lado de ${objects(filter.beside)}` : '',
-  filter.notBeside ? `sem estar ao lado de ${objects(filter.notBeside)}` : '',
+  filter.on ? objects(filter.on, 'n') : '',
+  filter.beside ? `ao lado ${objects(filter.beside, 'de ')}` : '',
+  filter.notBeside ? `sem estar ao lado ${objects(filter.notBeside, 'de ')}` : '',
   filter.window ? 'em frente a uma janela' : '',
 ].filter(Boolean).join(' ')
 const people = (level: Level, filter: Filter, count: number) => [subject(filter, count), qualifiers(level, filter)].filter(Boolean).join(' ')
@@ -33,8 +35,8 @@ function direction(value: Delta | undefined, axis: 'row' | 'column') {
 function sentence(level: Level, rule: Test, person: Person): string {
   switch (rule.kind) {
     case 'room': return `Estava ${list(rule.rooms.map((id) => `na divisão ${room(level, id)}`))}`
-    case 'on': return `Estava em cima de ${objects(rule.objects)}`
-    case 'beside': return `Estava ao lado de ${objects(rule.objects)}${rule.acrossRooms ? ', mesmo que o objeto estivesse noutra divisão' : ''}`
+    case 'on': return `Estava ${objects(rule.objects, 'n')}`
+    case 'beside': return `Estava ao lado ${objects(rule.objects, 'de ')}${rule.acrossRooms ? ' (podia haver uma parede entre os dois)' : ''}`
     case 'feature': return {
       wall: 'Estava ao lado de uma parede', corner: 'Estava num canto da planta',
       roomCorner: 'Estava num canto da divisão', center: 'Estava numa das células mais centrais da divisão',
@@ -46,7 +48,7 @@ function sentence(level: Level, rule: Test, person: Person): string {
       const text = sentence(level, rule.test, person)
       return text.startsWith('Estava ') ? `Não ${text[0].toLowerCase()}${text.slice(1)}` : `Não era verdade que: «${text}»`
     }
-    case 'or': return list(rule.tests.map((branch) => `«${sentence(level, branch, person)}»`))
+    case 'or': return list(rule.tests.map((branch) => `“${sentence(level, branch, person)}”`))
     case 'relative': {
       const target = 'person' in rule.target ? name(level, rule.target.person) : `a única ${people(level, rule.target.unique, 1)}`
       const relation = list([direction(rule.row, 'row'), direction(rule.column, 'column'), rule.diagonal ? 'na mesma diagonal' : ''].filter(Boolean), 'e')

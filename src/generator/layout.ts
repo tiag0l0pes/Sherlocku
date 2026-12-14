@@ -178,10 +178,18 @@ export function makeLayout(id: number, rng: Random) {
     windows.push(...rng.shuffle(interior).slice(0, band >= 2 ? 2 : 1))
   }
 
+  const roomNames = rng.shuffle(template.rooms).slice(0, count)
+  if (template.scene === 'mountain') {
+    const meanRow = (id: number) => floor.filter((cell) => cell.roomId === `r${id + 1}`)
+      .reduce((sum, cell) => sum + cell.row, 0) / sizes[id]
+    const elevationOrder = Array.from({ length: count }, (_, id) => id).sort((a, b) => meanRow(a) - meanRow(b))
+    const mountainNames = [...template.rooms.slice(0, count - 2), 'Acampamento Intermédio', 'Acampamento Base']
+    elevationOrder.forEach((id, rank) => { roomNames[id] = mountainNames[rank] })
+  }
   const level: Level = {
     id, title, location, scene: template.scene, introduction,
     difficulty: difficultyFor(id),
-    rows, columns, cells: layout, rooms: rng.shuffle(template.rooms).slice(0, count).map(
+    rows, columns, cells: layout, rooms: roomNames.map(
       (name, index) => ({ id: `r${index + 1}`, name, tint: tints[index] }),
     ),
     windows, people: peopleFor(positions.length, rng), global: [],

@@ -79,7 +79,7 @@ test('partial propagation preserves valid multi-person and spatial clues', () =>
       assert.equal(solve(level, { fixed, constraints: { [id]: [{ kind: 'not', test: rule }] } }).solutions.length, 0)
     }
   }
-  assert.equal(formatGlobal(level, { kind: 'count', count: 0, filter }), 'Não havia nenhuma mulher ao lado de mesa.')
+  assert.equal(formatGlobal(level, { kind: 'count', count: 0, filter }), 'Não havia nenhuma mulher ao lado de uma mesa.')
   assert.match(formatTest(level, ana[4], people[0]), /1 linha a norte, a oeste e na mesma diagonal, numa divisão diferente/)
 })
 
