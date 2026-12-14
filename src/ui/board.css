@@ -189,15 +189,18 @@
 
 .sherlock-board__cell[data-mark='blocked'] .sherlock-board__cross {
   color: #566a50;
-  opacity: 0.68;
+  opacity: 0.82;
 }
 
 .sherlock-board__stamp {
+  --stamp-size: min(clamp(17px, calc(var(--board-tile) * 0.55), 49px), calc(var(--play-space) * 0.88));
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  inline-size: min(clamp(17px, calc(var(--board-tile) * 0.55), 49px), calc(var(--play-space) * 0.88));
-  aspect-ratio: 1;
+  inline-size: var(--stamp-size);
+  block-size: var(--stamp-size);
+  box-sizing: border-box;
   border: 1px solid #243f3470;
   border-radius: 50%;
   background-color: #f7efdc;
@@ -206,11 +209,13 @@
   transform: rotate(-7deg);
 }
 
-.sherlock-board__stamp > * {
-  display: block;
+.sherlock-board .sherlock-board__stamp > * {
+  display: grid;
+  place-items: center;
   inline-size: 100%;
   block-size: 100%;
   min-inline-size: 0;
+  min-block-size: 0;
   max-inline-size: 100%;
   max-block-size: 100%;
 }
@@ -294,8 +299,9 @@
 }
 
 .sherlock-board__room-label[data-narrow='true'] {
+  padding-inline: clamp(3px, calc(var(--board-tile) * 0.06), 8px) 2px;
   font-size: clamp(8px, calc(var(--board-tile) * 0.159), 12px);
-  letter-spacing: 0.015em;
+  letter-spacing: -0.025em;
 }
 
 .sherlock-board__room-label span {
