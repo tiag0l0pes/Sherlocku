@@ -127,6 +127,12 @@ export function Board({ level, positions, crossed, notes, blocked, selected, onC
   const labels = roomRuns(rows)
   const rooms = new Map(level.rooms.map(room => [room.id, room]))
   const people = new Map(level.people.map(person => [person.id, person]))
+  const noteCodes = new Map(level.people.map(({ id, name }) => {
+    let length = 1
+    while (length < name.length && level.people.some((other) =>
+      other.id !== id && other.name.slice(0, length).toLocaleUpperCase('pt-PT') === name.slice(0, length).toLocaleUpperCase('pt-PT'))) length++
+    return [id, name.slice(0, length)]
+  }))
   const occupants = new Map(level.people.map(person => [positions[person.id], person]))
   const objects = new Set(active.flatMap(cell => cell.object ? [cell.object] : []))
   const exclusions = new Set(crossed)
@@ -159,6 +165,7 @@ export function Board({ level, positions, crossed, notes, blocked, selected, onC
   return <div
     className="sherlock-board"
     data-selected={selected !== null}
+    data-dense={level.columns >= 6}
     style={{ '--board-columns': level.columns, '--board-rows': level.rows } as CSSProperties}
   >
     <span className="sherlock-board__sr-only" id={helpId}>
@@ -233,7 +240,7 @@ export function Board({ level, positions, crossed, notes, blocked, selected, onC
                   {hasMark && <X className="sherlock-board__cross" strokeWidth={1.55} />}
                   {cell.object && <ObjectIcon className="sherlock-board__object" kind={cell.object} />}
                   {notePeople.length > 0 && <span className="sherlock-board__notes">
-                    {notePeople.map(candidate => <span key={candidate.id}>{Array.from(candidate.name)[0]}</span>)}
+                    {notePeople.map(candidate => <span key={candidate.id}>{noteCodes.get(candidate.id)}</span>)}
                   </span>}
                 </span>
               </button>
@@ -242,18 +249,23 @@ export function Board({ level, positions, crossed, notes, blocked, selected, onC
         </div>)}
         <PlanLines level={level} rows={rows} cells={cells} />
         <div className="sherlock-board__labels" aria-hidden="true">
-          {level.rooms.map(room => {
+          {level.rooms.map((room, index) => {
             const anchor = labels.get(room.id)
             return anchor && <div
               key={room.id}
               className="sherlock-board__room-label"
               data-narrow={anchor.span === 1}
               style={{ gridRow: anchor.row + 1, gridColumn: `${anchor.column + 1} / span ${anchor.span}` }}
-            ><span>{room.name}</span></div>
+            ><span className="sherlock-board__room-name">{room.name}</span><span className="sherlock-board__room-number">{index + 1}</span></div>
           })}
         </div>
       </div>
     </div>
+    {level.columns >= 6 && <ul className="sherlock-board__room-key" aria-label="Divisões numeradas da planta">
+      {level.rooms.map((room, index) => <li key={room.id}>
+        <span style={{ '--board-tint': room.tint } as CSSProperties}>{index + 1}</span>{room.name}
+      </li>)}
+    </ul>}
     {(objects.size > 0 || level.windows.length > 0) && <ul className="sherlock-board__legend" aria-label="Legenda da planta">
       {Array.from(objects, kind => <li key={kind}><ObjectIcon kind={kind} />{objectLabels[kind]}</li>)}
       {level.windows.length > 0 && <li><span className="sherlock-board__legend-window" aria-hidden="true" />janela</li>}

@@ -313,13 +313,55 @@
   letter-spacing: -0.025em;
 }
 
-.sherlock-board__room-label span {
+.sherlock-board__room-label .sherlock-board__room-name {
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: anywhere;
   padding-block: 0.06em;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.sherlock-board__room-number,
+.sherlock-board__room-key { display: none; }
+
+@media (max-width: 930px) {
+  .sherlock-board[data-dense='true'] .sherlock-board__cell[data-under-label] { --contents-top: 6px; }
+  .sherlock-board[data-dense='true'] .sherlock-board__room-label { padding: 2px 3px 0; align-self: start; }
+  .sherlock-board[data-dense='true'] .sherlock-board__room-name { display: none; }
+  .sherlock-board[data-dense='true'] .sherlock-board__room-number {
+    display: block;
+    min-width: 12px;
+    padding: 1px 2px;
+    border-radius: 2px;
+    background: #f9f4e3;
+    color: var(--board-ink);
+    text-align: center;
+    font: 800 10px/1 var(--board-mono);
+  }
+  .sherlock-board__room-key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+    gap: .26rem .55rem;
+    margin: .65rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: .73rem;
+    font-weight: 720;
+    line-height: 1.24;
+  }
+  .sherlock-board__room-key li { display: flex; align-items: flex-start; gap: .32rem; }
+  .sherlock-board__room-key li > span {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 16px;
+    min-height: 16px;
+    border: 1px solid #495d4e65;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--board-tint) 72%, var(--board-paper));
+    font: 800 10px/1 var(--board-mono);
+  }
 }
 
 .sherlock-board__legend {
