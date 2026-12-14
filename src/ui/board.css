@@ -233,6 +233,7 @@
 
 .sherlock-board__cell[data-notes='true'][data-person='false']:not([data-mark]) .sherlock-board__object {
   inset-block: max(2px, 15%) auto;
+  inset-inline-end: max(2px, 4%);
 }
 
 .sherlock-board [data-object='rug'] {
@@ -247,10 +248,10 @@
 
 .sherlock-board__notes {
   position: absolute;
-  inset: auto auto max(2px, 9%) max(3px, 9%);
+  inset: auto auto max(2px, 9%) max(2px, 5%);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 0.1em;
+  column-gap: 0.07em;
   color: #4a5b3a;
   font: 700 clamp(8px, calc(var(--board-tile) * 0.17), 14px) / 1 var(--board-mono);
   text-align: center;
